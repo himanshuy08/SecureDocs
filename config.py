@@ -42,7 +42,7 @@ RERANKER_DEVICE = "cpu"  # keep the GPU free for the LLM
 TOP_K = 4  # chunks sent to the LLM
 
 # --- Grounding (Phase 4) ---
-RELEVANCE_THRESHOLD = 0.0  # tuned in Phase 4
+RELEVANCE_THRESHOLD = 3.0  # reranker score; picked from 24 test questions
 MAX_GROUNDING_RETRIES = 1
 NO_ANSWER_MESSAGE = "I don't have enough information to answer that."
 RESTRICTED_MESSAGE = "This information is restricted for your role."

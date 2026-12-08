@@ -12,8 +12,8 @@ from rank_bm25 import BM25Okapi
 from sentence_transformers import CrossEncoder
 
 from config import (
-    ALL_GROUPS, BM25_CANDIDATES, RERANK_CANDIDATES, RERANKER_DEVICE, RERANKER_MODEL,
-    RRF_K, TOP_K, VECTOR_CANDIDATES,
+    ALL_GROUPS, BM25_CANDIDATES, RELEVANCE_THRESHOLD, RERANK_CANDIDATES, RERANKER_DEVICE,
+    RERANKER_MODEL, RRF_K, TOP_K, VECTOR_CANDIDATES,
 )
 from ingest import get_collection
 from llm import embed_query
@@ -99,3 +99,12 @@ def retrieve(question: str, groups: list[str], top_k: int = TOP_K) -> list[dict]
 
     candidate_ids = rrf_merge(vector_ids, keyword_ids)[:RERANK_CANDIDATES]
     return rerank(question, [allowed[chunk_id] for chunk_id in candidate_ids])[:top_k]
+
+
+def has_restricted_match(question: str, groups: list[str]) -> bool:
+    """Search ALL chunks; True if a forbidden one matches well. Only True/False leaves here."""
+    for chunk in retrieve(question, ALL_GROUPS):
+        allowed = any(chunk.get(f"allow_{group}") for group in groups)
+        if not allowed and chunk["score"] >= RELEVANCE_THRESHOLD:
+            return True
+    return False
