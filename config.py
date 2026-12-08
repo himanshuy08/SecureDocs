@@ -36,6 +36,7 @@ COLLECTION_NAME = "securedocs"
 VECTOR_CANDIDATES = 10
 BM25_CANDIDATES = 10
 RRF_K = 60  # standard value for rank fusion
+RERANK_CANDIDATES = 10  # best merged chunks that the reranker re-scores
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 RERANKER_DEVICE = "cpu"  # keep the GPU free for the LLM
 TOP_K = 4  # chunks sent to the LLM
