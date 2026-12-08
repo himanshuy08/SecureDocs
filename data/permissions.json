@@ -1,0 +1,37 @@
+{
+  "benefits_overview.md": ["all_employees"],
+  "code_of_conduct.md": ["all_employees"],
+  "communication_guidelines.md": ["all_employees"],
+  "company_overview.md": ["all_employees"],
+  "employee_faq.md": ["all_employees"],
+  "expense_policy.md": ["all_employees"],
+  "holidays_2027.md": ["all_employees"],
+  "incident_response.md": ["all_employees"],
+  "it_guide.md": ["all_employees"],
+  "leave_policy.md": ["all_employees"],
+  "learning_development.md": ["all_employees"],
+  "office_guide.md": ["all_employees"],
+  "onboarding_guide.md": ["all_employees"],
+  "remote_work_policy.md": ["all_employees"],
+  "review_cycle_faq.md": ["all_employees"],
+  "security_policy.md": ["all_employees"],
+  "travel_policy.md": ["all_employees"],
+
+  "attrition_report_2026.md": ["hr"],
+  "disciplinary_procedure.md": ["hr"],
+  "performance_reviews.md": ["hr"],
+  "salary_bands.md": ["hr"],
+
+  "budget_rules.md": ["finance"],
+  "month_end_close.md": ["finance"],
+  "revenue_forecast_2027.md": ["finance"],
+  "vendor_payments.md": ["finance"],
+
+  "hiring_approvals.md": ["managers"],
+  "manager_handbook.md": ["managers"],
+  "reorg_plan_2027.md": ["managers"],
+  "team_budgets.md": ["managers"],
+
+  "compensation_review_2027.md": ["hr", "managers"],
+  "quarterly_spend_report.md": ["finance", "managers"]
+}

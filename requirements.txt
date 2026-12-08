@@ -1,0 +1,23 @@
+# Exact versions, so the project installs the same way on any machine.
+# Tested with Python 3.10 on Windows.
+
+# Talk to the local Ollama server (LLM + embeddings)
+ollama==0.6.5
+# Local vector database
+chromadb==1.5.9
+# Keyword search (BM25)
+rank-bm25==0.2.2
+# CrossEncoder reranker (installs the CPU build of torch on Windows)
+sentence-transformers==6.3.0
+# Retrieve -> generate -> check grounding workflow
+langgraph==1.2.25
+# Web API + the server that runs it
+fastapi==0.162.5
+uvicorn==0.54.0
+# Login tokens
+PyJWT==2.15.1
+# Chat UI + calling the API from it
+streamlit==1.65.0
+requests==2.34.2
+# Progress bars
+tqdm==4.70.1

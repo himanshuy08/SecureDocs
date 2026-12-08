@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Created when the app runs (rebuild with ingest.py)
+chroma_db/
+logs/
+
+# Secrets
+.env
