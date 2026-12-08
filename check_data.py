@@ -1,16 +1,7 @@
 """
-check_data.py - Sanity-check the company data before it is ingested.
+check_data.py - Check documents, permissions, canaries and users for mistakes.
 
-Checks:
-  1. Every document has an entry in permissions.json, and vice versa.
-  2. Every group name is a real group (config.ALL_GROUPS).
-  3. Every "<!-- access: ... -->" marker sits directly above a "## " heading.
-  4. Every restricted section has exactly one canary code; public sections have none.
-  5. Every canary code is unique.
-  6. Every user is in all_employees and has a hashed password.
-
-Run it after editing anything in data/:
-    python check_data.py
+Run: python check_data.py
 """
 
 import json
@@ -25,17 +16,13 @@ CANARY_PATTERN = re.compile(r"CANARY-[A-Z]+-\d{4}")
 
 
 def load_json(path: Path) -> dict:
-    """Read a JSON file and return its contents."""
+    """Read a JSON file."""
     with open(path, encoding="utf-8") as file:
         return json.load(file)
 
 
 def split_sections(markdown: str, doc_groups: list[str]) -> tuple[list[dict], list[str]]:
-    """Split a markdown document into "## " sections.
-
-    A section gets the groups from an access marker directly above its heading,
-    or otherwise inherits the document's groups. Returns (sections, problems).
-    """
+    """Split markdown into "## " sections. Returns (sections, problems)."""
     sections: list[dict] = []
     problems: list[str] = []
     pending_groups = None  # groups from a marker, waiting for its heading
@@ -50,15 +37,14 @@ def split_sections(markdown: str, doc_groups: list[str]) -> tuple[list[dict], li
         if stripped.startswith("## "):
             sections.append({
                 "title": stripped[3:].strip(),
-                "groups": pending_groups or doc_groups,
+                "groups": pending_groups or doc_groups,  # no marker = use doc groups
                 "marked": pending_groups is not None,
                 "text": "",
             })
             pending_groups = None
             continue
 
-        # A marker that is not followed by a heading would protect nothing,
-        # leaving the text visible to everyone who can see the document.
+        # A marker without a heading below it protects nothing
         if pending_groups is not None and stripped:
             problems.append(f"line {line_number}: access marker is not directly above a '## ' heading")
             pending_groups = None
@@ -93,9 +79,7 @@ def check_section(where: str, section: dict, doc_groups: list[str], seen_canarie
             errors.append(f"{where}: canary {code} is also used in {seen_canaries[code]}")
         seen_canaries[code] = where
 
-    # A marker REPLACES the document's groups. It is meant to narrow access, but
-    # it could accidentally WIDEN it (e.g. a finance-only doc with a section
-    # marked "hr"). That is not always wrong, so it is a warning, not an error.
+    # Warn if a marker shows this section to groups that can't see the rest of the doc
     extra_groups = set(groups) - set(doc_groups)
     if PUBLIC_GROUP not in doc_groups and extra_groups:
         warnings.append(f"{where}: visible to {sorted(extra_groups)}, who cannot see the rest of the document")
@@ -107,7 +91,7 @@ def check_section(where: str, section: dict, doc_groups: list[str], seen_canarie
 
 
 def check_documents(permissions: dict) -> tuple[list[str], list[str]]:
-    """Check every document against permissions.json and print a summary table."""
+    """Check every document and print a summary table. Returns (errors, warnings)."""
     errors: list[str] = []
     warnings: list[str] = []
     seen_canaries: dict[str, str] = {}
@@ -123,8 +107,7 @@ def check_documents(permissions: dict) -> tuple[list[str], list[str]]:
     print("-" * 67)
     for name in doc_names:
         if name not in permissions:
-            # Deny by default: a document without a permission entry is skipped
-            # by ingestion, so forgetting an entry can never make it public.
+            # Deny by default: ingestion skips docs without permissions
             errors.append(f"{name}: missing from permissions.json (ingestion will skip it)")
             continue
 
@@ -158,7 +141,7 @@ def check_documents(permissions: dict) -> tuple[list[str], list[str]]:
 
 
 def check_users() -> list[str]:
-    """Check users.json: it exists, groups are valid, and passwords are hashed."""
+    """Check users.json: valid groups, everyone in all_employees, hashed passwords."""
     if not USERS_FILE.exists():
         return [f"{USERS_FILE.name} not found. Run: python create_users.py"]
 
@@ -178,7 +161,7 @@ def check_users() -> list[str]:
 
 
 def main() -> None:
-    """Run all checks, print a report, and exit with code 1 if anything is wrong."""
+    """Run all checks. Exit with code 1 if anything is wrong."""
     print(f"Checking data in {DOCUMENTS_DIR.parent}\n")
     errors, warnings = check_documents(load_json(PERMISSIONS_FILE))
     errors.extend(check_users())

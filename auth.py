@@ -1,12 +1,4 @@
-"""
-auth.py - Who is the user?
-
-Phase 1: password hashing and checking.
-Phase 5: JWT login tokens will be added here.
-
-Passwords are hashed with PBKDF2-SHA256 from Python's standard library,
-so no extra package is needed.
-"""
+"""auth.py - Password hashing. JWT login tokens are added in Phase 5."""
 
 import hashlib
 import hmac
@@ -18,15 +10,8 @@ HASH_ALGORITHM = "pbkdf2_sha256"
 
 
 def hash_password(password: str) -> str:
-    """Hash a password with a random salt.
-
-    Returns one string: "pbkdf2_sha256$<iterations>$<salt>$<hash>".
-    Everything needed to check the password later is stored together, so if we
-    raise PASSWORD_HASH_ITERATIONS one day, old hashes still work.
-    """
-    # A random salt per user means two people with the same password get
-    # different hashes, so attackers cannot use precomputed "rainbow tables".
-    salt = secrets.token_hex(16)
+    """Hash a password. Returns "pbkdf2_sha256$<iterations>$<salt>$<hash>"."""
+    salt = secrets.token_hex(16)  # random salt: same password, different hash
     digest = hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), salt.encode("utf-8"), PASSWORD_HASH_ITERATIONS
     )
@@ -34,17 +19,15 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
-    """Return True if `password` matches `stored_hash` (made by hash_password)."""
+    """Return True if the password matches the stored hash."""
     try:
         algorithm, iterations, salt, expected_hex = stored_hash.split("$")
     except ValueError:
-        return False  # a broken hash must never count as a match
+        return False  # a broken hash never matches
     if algorithm != HASH_ALGORITHM:
         return False
 
     digest = hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), salt.encode("utf-8"), int(iterations)
     )
-    # compare_digest takes the same time no matter where the two strings differ,
-    # so an attacker cannot learn the hash by timing many login attempts.
-    return hmac.compare_digest(digest.hex(), expected_hex)
+    return hmac.compare_digest(digest.hex(), expected_hex)  # safe against timing attacks
