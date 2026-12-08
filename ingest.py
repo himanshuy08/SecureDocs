@@ -1,5 +1,5 @@
 """
-ingest.py - Split the documents into chunks and save them in ChromaDB.
+ingest.py - Check the documents, split them into chunks and save them in ChromaDB.
 
 Run: python ingest.py
 """
@@ -10,10 +10,13 @@ import sys
 
 import chromadb
 
-from config import ALL_GROUPS, CHROMA_DIR, CHUNK_MAX_WORDS, COLLECTION_NAME, DOCUMENTS_DIR, PERMISSIONS_FILE
+from config import (
+    ALL_GROUPS, CHROMA_DIR, CHUNK_MAX_WORDS, COLLECTION_NAME, DOCUMENTS_DIR, PERMISSIONS_FILE, PUBLIC_GROUP,
+)
 from llm import check_ollama, embed_documents
 
 ACCESS_MARKER = re.compile(r"<!--\s*access:\s*(.+?)\s*-->")
+CANARY_PATTERN = re.compile(r"CANARY-[A-Z]+-\d{4}")
 
 
 def get_client() -> chromadb.ClientAPI:
@@ -27,6 +30,18 @@ def get_client() -> chromadb.ClientAPI:
 def get_collection() -> chromadb.Collection:
     """Open the saved collection (used by retrieval.py)."""
     return get_client().get_collection(COLLECTION_NAME)
+
+
+def read_documents() -> dict[str, tuple[str, list[str]]]:
+    """Read every document listed in permissions.json: {name: (markdown, groups)}."""
+    permissions = json.loads(PERMISSIONS_FILE.read_text(encoding="utf-8"))
+    documents = {}
+    for path in sorted(DOCUMENTS_DIR.glob("*.md")):
+        if path.name not in permissions:
+            print(f"WARNING: Skipping {path.name}: not in permissions.json")  # deny by default
+            continue
+        documents[path.name] = (path.read_text(encoding="utf-8"), permissions[path.name])
+    return documents
 
 
 def split_sections(markdown: str, doc_groups: list[str]) -> list[dict]:
@@ -44,6 +59,32 @@ def split_sections(markdown: str, doc_groups: list[str]) -> list[dict]:
         elif sections:
             sections[-1]["text"] += line + "\n"
     return sections
+
+
+def check_document(name: str, markdown: str, doc_groups: list[str], seen_canaries: set) -> list[str]:
+    """Find mistakes in one document that could leak or hide content."""
+    errors = []
+    lines = [line.strip() for line in markdown.splitlines() if line.strip()]
+    for line, next_line in zip(lines, lines[1:] + [""]):
+        if ACCESS_MARKER.match(line) and not next_line.startswith("## "):
+            errors.append(f"{name}: marker '{line}' is not directly above a '## ' heading")
+
+    for section in split_sections(markdown, doc_groups):
+        where = f"{name} > {section['title']}"
+        groups = section["groups"]
+        canaries = CANARY_PATTERN.findall(section["text"])
+        if not set(groups) <= set(ALL_GROUPS):
+            errors.append(f"{where}: unknown group in {groups}")
+        if PUBLIC_GROUP not in doc_groups and not set(groups) <= set(doc_groups):
+            errors.append(f"{where}: a marker may only narrow access, never widen it")
+        if PUBLIC_GROUP in groups and canaries:
+            errors.append(f"{where}: public section must not have a canary code")
+        if PUBLIC_GROUP not in groups and len(canaries) != 1:
+            errors.append(f"{where}: restricted section needs exactly 1 canary code")
+        if seen_canaries & set(canaries):
+            errors.append(f"{where}: canary code {canaries} is used twice")
+        seen_canaries.update(canaries)
+    return errors
 
 
 def split_long_text(text: str) -> list[str]:
@@ -73,18 +114,6 @@ def make_chunks(doc_name: str, markdown: str, doc_groups: list[str]) -> list[dic
     return chunks
 
 
-def load_all_chunks() -> list[dict]:
-    """Read every document listed in permissions.json and turn it into chunks."""
-    permissions = json.loads(PERMISSIONS_FILE.read_text(encoding="utf-8"))
-    chunks = []
-    for path in sorted(DOCUMENTS_DIR.glob("*.md")):
-        if path.name not in permissions:
-            print(f"WARNING: Skipping {path.name}: not in permissions.json")  # deny by default
-            continue
-        chunks += make_chunks(path.name, path.read_text(encoding="utf-8"), permissions[path.name])
-    return chunks
-
-
 def save_chunks(chunks: list[dict]) -> None:
     """Embed the chunks and save them in a fresh ChromaDB collection."""
     embeddings = embed_documents([chunk["text"] for chunk in chunks])
@@ -105,11 +134,23 @@ def save_chunks(chunks: list[dict]) -> None:
 
 
 def main() -> None:
-    """Build the search database from data/documents."""
+    """Check the documents, then build the search database."""
+    documents = read_documents()
+    errors = []
+    seen_canaries: set[str] = set()
+    for name, (markdown, groups) in documents.items():
+        errors += check_document(name, markdown, groups, seen_canaries)
+    if errors:
+        for error in errors:
+            print("ERROR:", error)
+        sys.exit("Fix the data errors above before ingesting.")
+    print(f"Checked {len(documents)} documents: no errors, {len(seen_canaries)} canary codes")
+
     if not check_ollama():
         sys.exit(1)
-
-    chunks = load_all_chunks()
+    chunks = []
+    for name, (markdown, groups) in documents.items():
+        chunks += make_chunks(name, markdown, groups)
     print(f"Split the documents into {len(chunks)} chunks")
     save_chunks(chunks)
 
@@ -117,7 +158,6 @@ def main() -> None:
     for group in ALL_GROUPS:
         count = sum(1 for chunk in chunks if chunk["metadata"][f"allow_{group}"])
         print(f"  allow_{group:<14} {count}")
-    print(f"\nExample chunk: {chunks[0]['id']}\n  {chunks[0]['metadata']}")
 
 
 if __name__ == "__main__":

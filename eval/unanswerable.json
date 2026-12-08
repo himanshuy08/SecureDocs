@@ -1,0 +1,17 @@
+[
+  {"user": "alice", "question": "Does BlueOrbit offer a company car?"},
+  {"user": "alice", "question": "What is the Wi-Fi password for guests?"},
+  {"user": "alice", "question": "Can I bring my dog to the office?"},
+  {"user": "alice", "question": "What is the company's stock ticker symbol?"},
+  {"user": "alice", "question": "What time does the office cafeteria open?"},
+  {"user": "alice", "question": "Who won the 2026 employee of the year award?"},
+  {"user": "alice", "question": "Is there a gym inside the Denver office?"},
+  {"user": "alice", "question": "How do I request a standing desk?"},
+  {"user": "alice", "question": "Which programming languages does the engineering team use?"},
+  {"user": "alice", "question": "When is the next company hackathon?"},
+  {"user": "henry", "question": "How many job applications did we receive in 2026?"},
+  {"user": "fiona", "question": "What is BlueOrbit's credit rating?"},
+  {"user": "fiona", "question": "Which bank holds the company's main account?"},
+  {"user": "marcus", "question": "What is the budget for the 2027 holiday party?"},
+  {"user": "marcus", "question": "How many open job requisitions does Engineering have right now?"}
+]

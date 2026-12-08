@@ -1,4 +1,8 @@
-"""auth.py - Passwords (PBKDF2 hashes) and login tokens (JWT)."""
+"""
+auth.py - Users, passwords (PBKDF2 hashes) and login tokens (JWT).
+
+Run: python auth.py   (creates data/users.json with the demo users)
+"""
 
 import hashlib
 import hmac
@@ -11,6 +15,15 @@ import jwt
 from config import JWT_ALGORITHM, JWT_EXPIRE_MINUTES, JWT_SECRET, PASSWORD_HASH_ITERATIONS, USERS_FILE
 
 HASH_ALGORITHM = "pbkdf2_sha256"
+
+# Demo users, one per group: username -> (password, full name, job title, groups).
+# Only the password hashes are saved. Never put real passwords in code.
+DEMO_USERS = {
+    "alice": ("alice123", "Alice Moreno", "Software Engineer", ["all_employees"]),
+    "henry": ("henry123", "Henry Okafor", "HR Business Partner", ["all_employees", "hr"]),
+    "fiona": ("fiona123", "Fiona Park", "Financial Analyst", ["all_employees", "finance"]),
+    "marcus": ("marcus123", "Marcus Lee", "Engineering Manager", ["all_employees", "managers"]),
+}
 
 
 def hash_password(password: str) -> str:
@@ -67,3 +80,18 @@ def read_token(token: str) -> str | None:
         return payload["sub"]
     except jwt.InvalidTokenError:
         return None
+
+
+def create_demo_users() -> None:
+    """Hash the demo passwords and save data/users.json."""
+    users = {}
+    for username, (password, full_name, job_title, groups) in DEMO_USERS.items():
+        print(f"  {username} / {password} -> {', '.join(groups)}")
+        users[username] = {"full_name": full_name, "job_title": job_title, "groups": groups,
+                           "password_hash": hash_password(password)}
+    USERS_FILE.write_text(json.dumps(users, indent=2), encoding="utf-8")
+    print(f"Saved {len(users)} users to {USERS_FILE}")
+
+
+if __name__ == "__main__":
+    create_demo_users()

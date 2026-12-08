@@ -7,5 +7,8 @@ __pycache__/
 chroma_db/
 logs/
 
+# Eval working file (results.json IS committed)
+eval/progress.json
+
 # Secrets
 .env
