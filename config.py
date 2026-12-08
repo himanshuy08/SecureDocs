@@ -55,6 +55,7 @@ JWT_EXPIRE_MINUTES = 60
 API_HOST = "127.0.0.1"
 API_PORT = 8000
 API_URL = f"http://{API_HOST}:{API_PORT}"
+MAX_QUESTION_CHARS = 500  # long questions could overflow the LLM context
 
 # --- Evaluation (Phase 7) ---
 EVAL_HIT_K = 5  # for Hit@5 and MRR
