@@ -19,7 +19,8 @@ PUBLIC_GROUP = "all_employees"  # every user is in this group
 
 # --- Ollama models (Phase 2) ---
 OLLAMA_HOST = "http://localhost:11434"
-LLM_MODEL = "qwen3:4b"
+OLLAMA_TIMEOUT_SECONDS = 180  # first call is slow while the model loads
+LLM_MODEL = "qwen3:4b-instruct-2507-q4_K_M"  # no-thinking build: much faster
 EMBED_MODEL = "nomic-embed-text"
 NUM_CTX = 4096  # small context to fit a 4 GB GPU
 LLM_TEMPERATURE = 0.1  # low = more factual answers
